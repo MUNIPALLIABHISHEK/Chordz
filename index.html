@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Chord Generator</title>
+    <link href="./dist/output.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/babel-standalone@7.22.9/babel.min.js"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+    <div id="root" class="container mx-auto p-4"></div>
+    <script type="text/babel">
+        const { useState } = React;
+
+        // Music theory data
+        const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const majorScaleIntervals = [0, 2, 4, 5, 7, 9, 11]; // Whole, whole, half, whole, whole, whole, half
+        const moods = ['Happy', 'Sad', 'Energetic', 'Calm'];
+        const instruments = ['Guitar', 'Ukulele', 'Keyboard'];
+
+        // Chord progressions by mood
+        const moodProgressions = {
+            Happy: ['I-IV-V-I', 'I-V-vi-IV'],
+            Sad: ['vi-IV-I-V', 'ii-V-i'],
+            Energetic: ['I-V-IV-V', 'I-IV-I-V'],
+            Calm: ['I-vi-IV-V', 'I-IV-ii-V']
+        };
+
+        // Sample chord diagrams (simplified text-based)
+        const chordDiagrams = {
+            Guitar: {
+                'C': 'x32010',
+                'G': '320003',
+                'Am': 'x02210',
+                'F': '133211',
+                // Add more chords as needed
+            },
+            Ukulele: {
+                'C': '0003',
+                'G': '0232',
+                'Am': '2000',
+                'F': '2010',
+            },
+            Keyboard: {
+                'C': 'C-E-G',
+                'G': 'G-B-D',
+                'Am': 'A-C-E',
+                'F': 'F-A-C',
+            }
+        };
+
+        // Strumming patterns by instrument and mood
+        const strummingPatterns = {
+            Guitar: {
+                Happy: 'D-DU-UDU',
+                Sad: 'D-D-U',
+                Energetic: 'DDU-UDU',
+                Calm: 'D-U-D-U'
+            },
+            Ukulele: {
+                Happy: 'DU-UDU',
+                Sad: 'D-DU',
+                Energetic: 'DDU-DU',
+                Calm: 'D-U'
+            },
+            Keyboard: {
+                Happy: 'Quarter notes',
+                Sad: 'Half notes',
+                Energetic: 'Eighth notes',
+                Calm: 'Whole notes'
+            }
+        };
+
+        // Sample popular songs with chord progressions and popularity counter
+        const popularSongs = [
+            { name: 'Let It Be', chords: ['C', 'G', 'Am', 'F'], scale: 'C Major', popularity: 95 },
+            { name: 'I’m Yours', chords: ['C', 'G', 'Am', 'F'], scale: 'C Major', popularity: 85 },
+            { name: 'Tennessee Whiskey', chords: ['A', 'D', 'E'], scale: 'A Major', popularity: 90 },
+            // Add more songs as needed
+        ];
+
+        // Function to generate family chords for a given scale
+        const getFamilyChords = (rootNote, scaleType) => {
+            const rootIndex = notes.indexOf(rootNote);
+            const chords = [];
+            const chordTypes = scaleType === 'Major' ? ['maj', 'min', 'min', 'maj', 'maj', 'min', 'dim'] : ['min', 'dim', 'maj', 'min', 'min', 'maj', 'maj'];
+            
+            majorScaleIntervals.forEach((interval, i) => {
+                const noteIndex = (rootIndex + interval) % 12;
+                const chordName = `${notes[noteIndex]}${chordTypes[i]}`;
+                chords.push(chordName);
+            });
+            
+            return chords;
+        };
+
+        // Function to transpose chords
+        const transposeChords = (chords, steps) => {
+            return chords.map(chord => {
+                const note = chord.match(/[A-G][#b]?/)[0];
+                const type = chord.replace(note, '');
+                const noteIndex = notes.indexOf(note);
+                const newNoteIndex = (noteIndex + steps + 12) % 12;
+                return `${notes[newNoteIndex]}${type}`;
+            });
+        };
+
+        // Main React component
+        const App = () => {
+            const [rootNote, setRootNote] = useState('C');
+            const [scaleType, setScaleType] = useState('Major');
+            const [mood, setMood] = useState('');
+            const [instrument, setInstrument] = useState('Guitar');
+            const [transposeSteps, setTransposeSteps] = useState(0);
+            const [familyChords, setFamilyChords] = useState(getFamilyChords('C', 'Major'));
+
+            const handleGenerate = () => {
+                const chords = getFamilyChords(rootNote, scaleType);
+                setFamilyChords(transposeChords(chords, transposeSteps));
+            };
+
+            const suggestedSongs = popularSongs.filter(song => 
+                song.scale === `${rootNote} ${scaleType}`
+            );
+
+            return (
+                <div className="max-w-4xl mx-auto bg-white p-6 rounded-lg shadow-md">
+                    <h1 className="text-2xl font-bold mb-4">Music Chord Generator</h1>
+                    
+                    <div className="mb-4">
+                        <label className="block mb-2">Root Note:</label>
+                        <select 
+                            value={rootNote} 
+                            onChange={(e) => setRootNote(e.target.value)}
+                            className="border p-2 rounded w-full"
+                        >
+                            {notes.map(note => (
+                                <option key={note} value={note}>{note}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="mb-4">
+                        <label className="block mb-2">Scale Type:</label>
+                        <select 
+                            value={scaleType} 
+                            onChange={(e) => setScaleType(e.target.value)}
+                            className="border p-2 rounded w-full"
+                        >
+                            <option value="Major">Major</option>
+                            <option value="Minor">Minor</option>
+                        </select>
+                    </div>
+
+                    <div className="mb-4">
+                        <label className="block mb-2">Song Mood:</label>
+                        <select 
+                            value={mood} 
+                            onChange={(e) => setMood(e.target.value)}
+                            className="border p-2 rounded w-full"
+                        >
+                            <option value="">Select Mood</option>
+                            {moods.map(m => (
+                                <option key={m} value={m}>{m}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="mb-4">
+                        <label className="block mb-2">Instrument:</label>
+                        <select 
+                            value={instrument} 
+                            onChange={(e) => setInstrument(e.target.value)}
+                            className="border p-2 rounded w-full"
+                        >
+                            {instruments.map(inst => (
+                                <option key={inst} value={inst}>{inst}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="mb-4">
+                        <label className="block mb-2">Transpose (Semitones):</label>
+                        <input 
+                            type="number" 
+                            value={transposeSteps} 
+                            onChange={(e) => setTransposeSteps(parseInt(e.target.value) || 0)}
+                            className="border p-2 rounded w-full"
+                        />
+                    </div>
+
+                    <button 
+                        onClick={handleGenerate}
+                        className="bg-blue-500 text-white p-2 rounded hover:bg-blue-600 mb-4"
+                    >
+                        Generate Chords
+                    </button>
+
+                    <div className="mb-4">
+                        <h2 className="text-xl font-semibold">Family Chords</h2>
+                        <ul className="list-disc pl-5">
+                            {familyChords.map((chord, index) => (
+                                <li key={index}>
+                                    {chord} - Diagram: {chordDiagrams[instrument][chord.replace(/[maj|min|dim]/, '')] || 'Not available'}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    {mood && (
+                        <div className="mb-4">
+                            <h2 className="text-xl font-semibold">Suggested Progressions for {mood} Mood</h2>
+                            <ul className="list-disc pl-5">
+                                {moodProgressions[mood].map((prog, index) => (
+                                    <li key={index}>{prog}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
+                    <div className="mb-4">
+                        <h2 className="text-xl font-semibold">Strumming Pattern</h2>
+                        <p>{strummingPatterns[instrument][mood] || 'Select a mood and instrument'}</p>
+                    </div>
+
+                    <div>
+                        <h2 className="text-xl font-semibold">Popular Songs in {rootNote} {scaleType}</h2>
+                        {suggestedSongs.length > 0 ? (
+                            <ul className="list-disc pl-5">
+                                {suggestedSongs.map((song, index) => (
+                                    <li key={index}>
+                                        {song.name} (Popularity: {song.popularity}/100)
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p>No popular songs found for this scale.</p>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // Render the app
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
